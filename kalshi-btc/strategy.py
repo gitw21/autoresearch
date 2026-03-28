@@ -5,21 +5,18 @@ import pandas as pd
 
 
 def _compute_rsi(closes, period=14):
-    """Calculate RSI (Relative Strength Index) over a series of close prices."""
+    """Calculate RSI over a series of close prices."""
     deltas = closes.diff()
     gains = deltas.clip(lower=0)
     losses = (-deltas).clip(lower=0)
-
     avg_gain = gains.rolling(window=period, min_periods=period).mean()
     avg_loss = losses.rolling(window=period, min_periods=period).mean()
-
     rs = avg_gain / avg_loss.replace(0, np.nan)
-    rsi = 100.0 - (100.0 / (1.0 + rs))
-    return rsi
+    return 100.0 - (100.0 / (1.0 + rs))
 
 
 def _compute_momentum(closes, period):
-    """Calculate momentum as percentage change over the given period."""
+    """Calculate percentage change over the given period."""
     if len(closes) < period + 1:
         return 0.0
     base = closes.iloc[-1 - period]
@@ -32,16 +29,8 @@ def predict(history_df, current_price):
     """
     Predict BTC direction for the next 15-minute window.
 
-    Args:
-        history_df: pandas DataFrame with columns [timestamp, open, high, low, close, volume]
-                    Contains the last 500 minutes of 1-minute candle data.
-                    Sorted chronologically (oldest first).
-        current_price: float, BTC price at the start of the 15-min window
-
     Returns:
-        tuple: (direction, confidence)
-            - direction: "UP", "DOWN", or "SKIP"
-            - confidence: float between 0.51 and 0.99
+        tuple: (direction, confidence) — direction is "UP", "DOWN", or "SKIP"
     """
     closes = history_df["close"]
 
@@ -53,13 +42,17 @@ def predict(history_df, current_price):
 
     mom_5 = _compute_momentum(closes, 5)
 
-    # Pure mean reversion on extreme RSI with price-reversal confirmation
-    # RSI extremely overbought and price starting to turn down
+    # DOWN: RSI extreme overbought + short-term reversal + prior 15-min window was up
+    # Requiring prior window UP confirms the RSI was genuinely building (not a stale reading)
     if rsi > 75 and mom_5 < 0:
-        return ("DOWN", 0.55)
+        if len(closes) >= 15:
+            prev_window_up = closes.iloc[-1] > history_df["open"].iloc[-15]
+            if prev_window_up:
+                return ("DOWN", 0.55)
 
-    # RSI extremely oversold and price starting to turn up
-    if rsi < 25 and mom_5 > 0:
+    # UP: RSI extreme oversold + short-term reversal
+    # Exclude near-zero RSI (crash/trending down hard — not a normal oversold bounce)
+    if rsi < 25 and rsi > 10 and mom_5 > 0:
         return ("UP", 0.55)
 
     return ("SKIP", 0.51)
