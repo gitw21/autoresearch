@@ -46,6 +46,9 @@ def _request_with_retries(url, params=None, stream=False):
             resp.raise_for_status()
             return resp
         except (requests.RequestException, IOError) as e:
+            # Don't retry client errors (4xx) — they won't resolve on retry
+            if hasattr(e, "response") and e.response is not None and 400 <= e.response.status_code < 500:
+                raise
             if attempt == MAX_RETRIES:
                 raise
             print(f"  Retry {attempt}/{MAX_RETRIES} after error: {e}")
@@ -204,7 +207,7 @@ def fetch_data(months_back=6):
     combined = combined[["timestamp", "open", "high", "low", "close", "volume"]]
     combined.to_parquet(OUTPUT_FILE, engine="pyarrow", index=False)
     print(f"\nSaved {len(combined):,} rows to {OUTPUT_FILE}")
-    print(f"Range: {combined.index.min()} -> {combined.index.max()}")
+    print(f"Range: {combined['timestamp'].min()} -> {combined['timestamp'].max()}")
     return combined
 
 

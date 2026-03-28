@@ -22,7 +22,10 @@ def _compute_momentum(closes, period):
     """Calculate momentum as percentage change over the given period."""
     if len(closes) < period + 1:
         return 0.0
-    return (closes.iloc[-1] - closes.iloc[-1 - period]) / closes.iloc[-1 - period]
+    base = closes.iloc[-1 - period]
+    if base == 0:
+        return 0.0
+    return (closes.iloc[-1] - base) / base
 
 
 def _compute_volatility(closes, period=30):

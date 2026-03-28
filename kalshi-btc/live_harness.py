@@ -270,15 +270,13 @@ class LiveHarness:
         # --- Resolve pending prediction at the boundary ---
         if self._pending is not None:
             pending_ts = self._pending["ts"]
-            # The window closes at the next 15-min boundary after prediction.
-            expected_close_minute = (pending_ts.minute // 15 + 1) * 15
-            # Check if we've reached or passed the close boundary
+            # Check if we've reached or passed the 15-min window close
             elapsed = (ts - pending_ts).total_seconds()
             if elapsed >= 15 * 60 - 60:
                 # This candle is at or past the window close -- resolve.
                 exit_price = candle["close"]
                 entry_price = self._pending["entry_price"]
-                actual = "UP" if exit_price >= entry_price else "DOWN"
+                actual = "UP" if exit_price > entry_price else "DOWN"
                 trade = self.ledger.record(
                     pending_ts,
                     self._pending["direction"],
@@ -310,6 +308,13 @@ class LiveHarness:
             except Exception as exc:
                 _log(f"Strategy error (non-fatal): {exc}")
                 return
+
+            # Validate and normalize (matches backtest.py behavior)
+            if not isinstance(direction, str):
+                _log(f"Strategy returned non-string direction: {direction}")
+                return
+            direction = direction.upper()
+            confidence = max(0.01, min(0.99, float(confidence)))
 
             if direction == "SKIP":
                 _log(
