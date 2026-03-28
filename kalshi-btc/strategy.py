@@ -28,14 +28,6 @@ def _compute_momentum(closes, period):
     return (closes.iloc[-1] - base) / base
 
 
-def _compute_volatility(closes, period=30):
-    """Calculate volatility as the standard deviation of 1-minute returns."""
-    returns = closes.pct_change().dropna()
-    if len(returns) < period:
-        return returns.std() if len(returns) > 1 else 0.0
-    return returns.iloc[-period:].std()
-
-
 def predict(history_df, current_price):
     """
     Predict BTC direction for the next 15-minute window.
@@ -53,33 +45,21 @@ def predict(history_df, current_price):
     """
     closes = history_df["close"]
 
-    # --- Technical indicators ---
-    mom_5 = _compute_momentum(closes, 5)
-    mom_15 = _compute_momentum(closes, 15)
-    mom_60 = _compute_momentum(closes, 60)
+    if len(closes) < 20:
+        return ("SKIP", 0.51)
 
     rsi_series = _compute_rsi(closes, period=14)
     rsi = rsi_series.iloc[-1] if not rsi_series.empty and not np.isnan(rsi_series.iloc[-1]) else 50.0
 
-    volatility = _compute_volatility(closes, period=30)
+    mom_5 = _compute_momentum(closes, 5)
 
-    # --- Decision logic ---
-
-    # Signal 1: Momentum agreement with RSI confirmation
-    if mom_5 > 0 and mom_15 > 0 and rsi > 60:
-        return ("UP", 0.55)
-
-    if mom_5 < 0 and mom_15 < 0 and rsi < 40:
+    # Pure mean reversion on extreme RSI with price-reversal confirmation
+    # RSI extremely overbought and price starting to turn down
+    if rsi > 75 and mom_5 < 0:
         return ("DOWN", 0.55)
 
-    # Signal 2: Mean reversion on extreme RSI
-    # RSI extremely overbought but price starting to turn down
-    if rsi > 75 and mom_5 < 0:
-        return ("DOWN", 0.53)
-
-    # RSI extremely oversold but price starting to turn up
+    # RSI extremely oversold and price starting to turn up
     if rsi < 25 and mom_5 > 0:
-        return ("UP", 0.53)
+        return ("UP", 0.55)
 
-    # No clear signal — skip
     return ("SKIP", 0.51)
