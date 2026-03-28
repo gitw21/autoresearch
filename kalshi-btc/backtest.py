@@ -87,10 +87,10 @@ def generate_windows(df: pd.DataFrame, full_df: pd.DataFrame):
     full_df: the complete dataset (for pulling history that may precede df).
     """
     # Build an index map from timestamp to position in full_df for fast lookups
-    full_df_ts = full_df["timestamp"].values
+    full_df_ts = full_df["timestamp"].values.astype("datetime64[ns]")
 
     # Find where df starts in full_df
-    df_start_ts = df["timestamp"].iloc[0]
+    df_start_ts = np.datetime64(df["timestamp"].iloc[0])
     df_start_idx_in_full = np.searchsorted(full_df_ts, df_start_ts)
 
     n = len(df)
