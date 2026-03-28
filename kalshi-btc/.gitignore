@@ -1,0 +1,13 @@
+# Data files
+data/*.parquet
+data/*.csv
+data/*.zip
+
+# Logs
+run.log
+trade_log.csv
+live_results.tsv
+
+# Python
+__pycache__/
+*.pyc

@@ -1,0 +1,5 @@
+# Ignore all data files (large binary files)
+*.parquet
+*.csv
+*.zip
+!.gitignore
