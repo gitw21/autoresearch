@@ -49,7 +49,8 @@ def predict(history_df, current_price):
         hour_utc = 12  # default to non-US session on error
 
     # Session boundaries (UTC)
-    us_session = 13 <= hour_utc <= 21       # US: 13-21 UTC
+    # DOWN skips hr12 (Europe/US transition - most chaotic, 0% quality historically)
+    us_session = 12 <= hour_utc <= 21       # US+transition: 12-21 UTC
     europe_session = 7 <= hour_utc < 13     # Europe: 7-13 UTC
     asia_session = not us_session and not europe_session  # 22+ or <7 UTC
 
