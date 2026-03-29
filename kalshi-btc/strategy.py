@@ -52,7 +52,10 @@ def predict(history_df, current_price):
 
     # UP: RSI extreme oversold + short-term reversal
     # Exclude near-zero RSI (crash/trending down hard — not a normal oversold bounce)
+    # Exclude when 60-min trend is notably positive (pullback in upswing, not a bounce)
     if rsi < 25 and rsi > 10 and mom_5 > 0:
-        return ("UP", 0.55)
+        mom_60 = _compute_momentum(closes, 60)
+        if mom_60 < 0.001:
+            return ("UP", 0.55)
 
     return ("SKIP", 0.51)
