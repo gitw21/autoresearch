@@ -51,11 +51,22 @@ def predict(history_df, current_price):
     # Session boundaries (UTC)
     us_session = 13 <= hour_utc <= 21       # US: 13-21 UTC
     europe_session = 7 <= hour_utc < 13     # Europe: 7-13 UTC
-    # Asia: 22+ or <7 UTC (implied)
+    asia_session = not us_session and not europe_session  # 22+ or <7 UTC
+
+    # Volume ratio: current bar vs 20-bar rolling average
+    volumes = history_df["volume"]
+    if len(volumes) >= 20:
+        vol_mean = volumes.rolling(window=20, min_periods=20).mean().iloc[-1]
+        vol_ratio = float(volumes.iloc[-1] / vol_mean) if vol_mean > 0 else 1.0
+    else:
+        vol_ratio = 1.0
 
     # DOWN: RSI extreme overbought + short-term reversal + prior 15-min window was up
     # Skip DOWN during US session — historically ~14% win rate there
-    if rsi > 75 and mom_5 < 0 and not us_session:
+    # Skip DOWN on high-volume bars (vol_ratio > 1.5) — all historical wins had vol_ratio < 1.0
+    # Asia session: relax RSI threshold to 73 (91.7% quality session)
+    rsi_down_thresh = 73 if asia_session else 75
+    if rsi > rsi_down_thresh and mom_5 < 0 and not us_session and vol_ratio < 1.5:
         if len(closes) >= 15:
             prev_window_up = closes.iloc[-1] > history_df["open"].iloc[-15]
             if prev_window_up:
@@ -63,8 +74,6 @@ def predict(history_df, current_price):
 
     # UP: RSI extreme oversold + short-term reversal
     # Skip UP during Europe session — historically ~40% win rate there
-    # Relax RSI threshold to 28 for Asia/US (73-74% quality)
-    # Relax mom_60 filter slightly (0.002 instead of 0.001) to pick up borderline trades
     if not europe_session:
         if rsi < 28 and rsi > 10 and mom_5 > 0:
             mom_60 = _compute_momentum(closes, 60)
