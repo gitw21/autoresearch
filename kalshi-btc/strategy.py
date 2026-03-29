@@ -76,6 +76,14 @@ def predict(history_df, current_price):
                 if prev_window_up:
                     return ("DOWN", 0.55)
 
+    # Secondary DOWN: extreme RSI exhaustion (>90) even when mom5 still positive
+    # At RSI>90 the market is so overbought reversal is near-certain; quiet markets (vol<1.0) only
+    if rsi > 90 and not us_session and vol_ratio < 1.0:
+        if len(closes) >= 15:
+            prev_window_up = closes.iloc[-1] > history_df["open"].iloc[-15]
+            if prev_window_up:
+                return ("DOWN", 0.55)
+
     # UP: RSI extreme oversold + short-term reversal
     # Skip UP during Europe session — historically ~40% win rate there
     # Skip UP at hr13 (US market open, 9am NY) — volatile continuation, not reversal
