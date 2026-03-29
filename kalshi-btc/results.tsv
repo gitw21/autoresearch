@@ -21,3 +21,18 @@ d6ab151	0.5224	0.8342	-30.11	67	discard	exp13: MACD crossover + RSI - low predic
 8e6925d	0.6818	1.6343	75.57	66	discard	exp19: secondary DOWN RSI 72-75 + vol decline - secondary at 53% quality
 b4ffd30	0.7179	1.9413	58.74	39	discard	exp20: tighter RSI >76/<24 - removes good borderline trades (39 trades)
 0749a0f	0.5581	0.9634	-3.95	43	discard	exp21: adaptive RSI by volatility regime - worse quality across all regimes
+a1cfc01	0.7255	2.0156	80.66	51	keep	exp22: skip DOWN during US session (13-21 UTC) - ~14% win rate there
+3a41ee7	0.7451	2.1800	85.20	51	keep	exp26: Europe session skip for UP + relax RSI<28 + mom60<0.002
+8118bc3	0.0000	0.0000	0.00	0	discard	exp34: z-score dual confirmation - 0 trades (RSI/z-score collinear)
+738eed8	0.8000	3.0506	127.97	55	keep	exp35: vol_ratio<1.5 for DOWN + relax Asia DOWN to RSI>73 - 80%
+ed40438	0.8148	3.3557	133.64	54	keep	exp36: extend DOWN skip to hr12 (Europe/US transition - 0% quality)
+80e5d55	0.8269	3.6438	134.99	52	keep	exp37: skip UP when 30-bar momentum < -1.5% (falling knife)
+9f954af	0.8431	4.0993	140.66	51	keep	exp38: skip UP at hr13 (US market open 9am NY - volatile continuation)
+f6b91ca	0.8600	4.6849	146.34	50	keep	exp39: skip DOWN borderline RSI(<76)+rising 3-bar momentum (false reversal)
+9b06acd	0.8627	4.7939	150.66	51	keep	exp40: relax Asia DOWN threshold to RSI>72 - 86.27% at 51 trades
+a81beb1	0.8571	4.5759	162.30	56	discard	exp41: Asia DOWN RSI>71 - new trades at 80% quality dilute win rate
+2cce7bb	0.9189	inf	148.00	37	discard	exp42: bearish last bar filter for UP (RSI<30) - 91.9% but only 37 trades
+6d70152	0.8261	3.8000	142.00	46	discard	exp43: bearish last bar filter for UP (RSI<33) - 82.6% at only 46 trades
+3133ab5	0.8800	5.5928	156.34	50	keep	exp44: skip UP when price >0.2% above 30-bar low (stale RSI signal) - 88%
+df1096f	0.8909	6.2284	177.97	55	keep	exp45: secondary DOWN for extreme RSI (>90) in quiet markets (vol<1.0) - 89.09%
+83a8102	0.9107	7.7791	192.30	56	keep	exp46: Asia DOWN RSI>71 for vol<1.0 + skip UP when ER7<0.01 (frozen/choppy) - 91.07%
