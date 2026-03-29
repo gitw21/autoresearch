@@ -65,9 +65,9 @@ def predict(history_df, current_price):
     # DOWN: RSI extreme overbought + short-term reversal + prior 15-min window was up
     # Skip DOWN during US session — historically ~14% win rate there
     # Skip DOWN on high-volume bars (vol_ratio > 1.5) — all historical wins had vol_ratio < 1.0
-    # Asia session: relax RSI threshold to 73 (91.7% quality session)
+    # Asia session: relax RSI threshold to 72; further to 71 in quiet (vol<1.0) conditions
     # Skip DOWN when borderline RSI (< 76) + last 3 bars rising = reversal not confirmed
-    rsi_down_thresh = 72 if asia_session else 75
+    rsi_down_thresh = 71 if (asia_session and vol_ratio < 1.0) else (72 if asia_session else 75)
     mom_3 = _compute_momentum(closes, 3)
     if rsi > rsi_down_thresh and mom_5 < 0 and not us_session and vol_ratio < 1.5:
         if rsi >= 76 or mom_3 <= 0:  # Strong RSI or confirmed reversal in last 3 bars
@@ -89,8 +89,16 @@ def predict(history_df, current_price):
     # Skip UP at hr13 (US market open, 9am NY) — volatile continuation, not reversal
     # Skip UP if 30-bar momentum < -1.5% — catching a falling knife, not a reversal
     # Skip UP if price is >0.2% above its 30-bar low — RSI is stale (price already bounced from true bottom)
+    # Skip UP when ER7 < 0.01: frozen or actively-choppy market = no directional info in last 7 bars
+    if len(closes) >= 7:
+        er7_net = abs(float(closes.iloc[-1]) - float(closes.iloc[-7]))
+        er7_moves = sum(abs(float(closes.iloc[i]) - float(closes.iloc[i - 1])) for i in range(-6, 0))
+        er7 = er7_net / er7_moves if er7_moves > 0 else 0.0
+    else:
+        er7 = 1.0
+
     if not europe_session and hour_utc != 13:
-        if rsi < 28 and rsi > 10 and mom_5 > 0:
+        if rsi < 28 and rsi > 10 and mom_5 > 0 and er7 >= 0.01:
             low30 = closes.iloc[-30:].min() if len(closes) >= 30 else closes.min()
             price_vs_low30 = (closes.iloc[-1] - low30) / low30 if low30 > 0 else 0.0
             mom_30 = _compute_momentum(closes, 30)
