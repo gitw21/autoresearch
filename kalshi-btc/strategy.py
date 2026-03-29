@@ -80,11 +80,14 @@ def predict(history_df, current_price):
     # Skip UP during Europe session — historically ~40% win rate there
     # Skip UP at hr13 (US market open, 9am NY) — volatile continuation, not reversal
     # Skip UP if 30-bar momentum < -1.5% — catching a falling knife, not a reversal
+    # Skip UP if price is >0.2% above its 30-bar low — RSI is stale (price already bounced from true bottom)
     if not europe_session and hour_utc != 13:
         if rsi < 28 and rsi > 10 and mom_5 > 0:
+            low30 = closes.iloc[-30:].min() if len(closes) >= 30 else closes.min()
+            price_vs_low30 = (closes.iloc[-1] - low30) / low30 if low30 > 0 else 0.0
             mom_30 = _compute_momentum(closes, 30)
             mom_60 = _compute_momentum(closes, 60)
-            if mom_60 < 0.002 and mom_30 > -0.015:
+            if mom_60 < 0.002 and mom_30 > -0.015 and price_vs_low30 < 0.002:
                 return ("UP", 0.55)
 
     return ("SKIP", 0.51)
