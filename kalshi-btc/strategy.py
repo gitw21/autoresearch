@@ -75,8 +75,9 @@ def predict(history_df, current_price):
 
     # UP: RSI extreme oversold + short-term reversal
     # Skip UP during Europe session — historically ~40% win rate there
+    # Skip UP at hr13 (US market open, 9am NY) — volatile continuation, not reversal
     # Skip UP if 30-bar momentum < -1.5% — catching a falling knife, not a reversal
-    if not europe_session:
+    if not europe_session and hour_utc != 13:
         if rsi < 28 and rsi > 10 and mom_5 > 0:
             mom_30 = _compute_momentum(closes, 30)
             mom_60 = _compute_momentum(closes, 60)
