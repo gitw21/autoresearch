@@ -66,12 +66,15 @@ def predict(history_df, current_price):
     # Skip DOWN during US session — historically ~14% win rate there
     # Skip DOWN on high-volume bars (vol_ratio > 1.5) — all historical wins had vol_ratio < 1.0
     # Asia session: relax RSI threshold to 73 (91.7% quality session)
+    # Skip DOWN when borderline RSI (< 76) + last 3 bars rising = reversal not confirmed
     rsi_down_thresh = 73 if asia_session else 75
+    mom_3 = _compute_momentum(closes, 3)
     if rsi > rsi_down_thresh and mom_5 < 0 and not us_session and vol_ratio < 1.5:
-        if len(closes) >= 15:
-            prev_window_up = closes.iloc[-1] > history_df["open"].iloc[-15]
-            if prev_window_up:
-                return ("DOWN", 0.55)
+        if rsi >= 76 or mom_3 <= 0:  # Strong RSI or confirmed reversal in last 3 bars
+            if len(closes) >= 15:
+                prev_window_up = closes.iloc[-1] > history_df["open"].iloc[-15]
+                if prev_window_up:
+                    return ("DOWN", 0.55)
 
     # UP: RSI extreme oversold + short-term reversal
     # Skip UP during Europe session — historically ~40% win rate there
