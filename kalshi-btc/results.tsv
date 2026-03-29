@@ -2,3 +2,22 @@ commit	win_rate	profit_factor	total_pnl	num_trades	status	description
 e450299	0.4836	0.7158	-1903.39	2287	keep	baseline: mom+RSI momentum+mean reversion
 d713dc2	0.6667	1.5253	56.62	57	keep	exp1: pure mean reversion RSI>75+down or RSI<25+up
 d9001aa	0.5556	0.9533	-19.07	162	discard	exp2: widen RSI to 70/30 - dilutes signal quality
+2b8a039	0.6667	1.5253	56.62	57	discard	exp3: add BB extremes - same as exp1 (RSI/BB colinear)
+47b53bb	0.7037	1.8113	73.64	54	keep	exp4: prev-window-up filter for DOWN + exclude crash RSI(<10) for UP
+af672c8	0.6863	1.6683	60.66	51	discard	exp5: global-state skip-after-loss - skips wins not losses
+633ddaa	0.7255	2.0156	80.66	51	keep	exp6: skip UP when 60-min trend notably positive (mom60>=0.001)
+b3683f8	1.0000	inf	4.33	1	discard	exp7: dual RSI(7)+RSI(14) - too few trades (need >=50)
+eeeb40d	0.6768	1.5968	108.35	99	discard	exp8: secondary DOWN for RSI peak>80 reversal - dilutes quality
+e66e92f	0.6552	1.4491	25.48	29	discard	exp9: candle body direction confirmation - too restrictive
+3ac6e8f	0.7083	1.8522	67.68	48	discard	exp10: volatility regime filter (2x baseline) - drops below 50 trades
+e55d5d5	0.6139	1.2124	47.00	101	discard	exp11: StochRSI with relaxed RSI thresholds - too many low quality trades
+269a3cb	1.0000	inf	21.63	5	discard	exp12: RSI(7)>80 - way too few trades (5 trades only)
+d6ab151	0.5224	0.8342	-30.11	67	discard	exp13: MACD crossover + RSI - low predictive power (52% win rate)
+61a7542	0.7091	1.8590	77.97	55	discard	exp14: down pw15+pw30 + UP RSI<26 - relaxed UP hurts quality
+57c5e5a	0.7255	2.0156	80.66	51	discard	exp15: gap-up/gap-down exhaustion - same as exp6 (no gaps in val period)
+5e8c5fc	0.5671	0.9990	-0.41	164	discard	exp16: pure momentum reversal (mom30>0.5%) - too noisy (164 trades at 57%)
+1b86ae5	0.5797	1.0519	17.09	138	discard	exp17: price at 20-bar high/low + RSI - too many low-quality trades (138)
+116a68d	0.6970	1.7541	42.78	33	discard	exp18: persistent RSI >70 for 3 bars - too strict (33 trades only)
+8e6925d	0.6818	1.6343	75.57	66	discard	exp19: secondary DOWN RSI 72-75 + vol decline - secondary at 53% quality
+b4ffd30	0.7179	1.9413	58.74	39	discard	exp20: tighter RSI >76/<24 - removes good borderline trades (39 trades)
+0749a0f	0.5581	0.9634	-3.95	43	discard	exp21: adaptive RSI by volatility regime - worse quality across all regimes

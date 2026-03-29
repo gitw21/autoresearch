@@ -42,17 +42,26 @@ def predict(history_df, current_price):
 
     mom_5 = _compute_momentum(closes, 5)
 
+    # Detect trading session from last bar's UTC timestamp
+    try:
+        hour_utc = pd.to_datetime(history_df["timestamp"].iloc[-1]).hour
+    except Exception:
+        hour_utc = 12  # default to non-US session on error
+
+    # US session: 13-21 UTC (New York open through close)
+    us_session = 13 <= hour_utc <= 21
+
     # DOWN: RSI extreme overbought + short-term reversal + prior 15-min window was up
-    # Requiring prior window UP confirms the RSI was genuinely building (not a stale reading)
-    if rsi > 75 and mom_5 < 0:
+    # Skip DOWN during US session — historically ~14% win rate in this period
+    if rsi > 75 and mom_5 < 0 and not us_session:
         if len(closes) >= 15:
             prev_window_up = closes.iloc[-1] > history_df["open"].iloc[-15]
             if prev_window_up:
                 return ("DOWN", 0.55)
 
     # UP: RSI extreme oversold + short-term reversal
-    # Exclude near-zero RSI (crash/trending down hard — not a normal oversold bounce)
-    # Exclude when 60-min trend is notably positive (pullback in upswing, not a bounce)
+    # Exclude near-zero RSI (crash scenario)
+    # Exclude when 60-min trend is notably positive
     if rsi < 25 and rsi > 10 and mom_5 > 0:
         mom_60 = _compute_momentum(closes, 60)
         if mom_60 < 0.001:
