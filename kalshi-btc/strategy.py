@@ -48,11 +48,13 @@ def predict(history_df, current_price):
     except Exception:
         hour_utc = 12  # default to non-US session on error
 
-    # US session: 13-21 UTC (New York open through close)
-    us_session = 13 <= hour_utc <= 21
+    # Session boundaries (UTC)
+    us_session = 13 <= hour_utc <= 21       # US: 13-21 UTC
+    europe_session = 7 <= hour_utc < 13     # Europe: 7-13 UTC
+    # Asia: 22+ or <7 UTC (implied)
 
     # DOWN: RSI extreme overbought + short-term reversal + prior 15-min window was up
-    # Skip DOWN during US session — historically ~14% win rate in this period
+    # Skip DOWN during US session — historically ~14% win rate there
     if rsi > 75 and mom_5 < 0 and not us_session:
         if len(closes) >= 15:
             prev_window_up = closes.iloc[-1] > history_df["open"].iloc[-15]
@@ -60,11 +62,13 @@ def predict(history_df, current_price):
                 return ("DOWN", 0.55)
 
     # UP: RSI extreme oversold + short-term reversal
-    # Exclude near-zero RSI (crash scenario)
-    # Exclude when 60-min trend is notably positive
-    if rsi < 25 and rsi > 10 and mom_5 > 0:
-        mom_60 = _compute_momentum(closes, 60)
-        if mom_60 < 0.001:
-            return ("UP", 0.55)
+    # Skip UP during Europe session — historically ~40% win rate there
+    # Relax RSI threshold to 28 for Asia/US (73-74% quality)
+    # Relax mom_60 filter slightly (0.002 instead of 0.001) to pick up borderline trades
+    if not europe_session:
+        if rsi < 28 and rsi > 10 and mom_5 > 0:
+            mom_60 = _compute_momentum(closes, 60)
+            if mom_60 < 0.002:
+                return ("UP", 0.55)
 
     return ("SKIP", 0.51)
